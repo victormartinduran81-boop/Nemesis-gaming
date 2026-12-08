@@ -19,7 +19,50 @@ function speak(t){if(!('speechSynthesis'in window)){document.getElementById('voi
 function listen(){const R=window.SpeechRecognition||window.webkitSpeechRecognition,s=document.getElementById('voiceState');if(!R){s.textContent='Chrome no ofrece reconocimiento de voz en este dispositivo. Puedes escribir y probar la voz de salida.';return;}try{recognition=new R();recognition.lang='es-ES';recognition.interimResults=false;recognition.onstart=()=>s.textContent='Escuchando ahora…';recognition.onresult=e=>{document.getElementById('msg').value=e.results[0][0].transcript;s.textContent='Te he entendido. Preparando respuesta hablada de prueba.';send();};recognition.onerror=e=>s.textContent='No se pudo usar el micrófono: '+e.error;recognition.onend=()=>{};recognition.start();}catch(e){s.textContent='No se pudo iniciar el micrófono. Comprueba los permisos de Chrome.';}}
 function stopListening(){if(recognition){recognition.stop();recognition=null;}document.getElementById('voiceState').textContent='Escucha detenida.';}
 function quick(t){document.getElementById('msg').value=t;document.getElementById('chat').textContent='CONSULTA PREPARADA: '+t+'\nPulsa Enviar para consultar a Gemini.';}
-async function send(){let i=document.getElementById('msg'),c=document.getElementById('chat');if(!i.value.trim())return;let q=i.value.trim();i.value='';c.textContent='TÚ: '+q+'\n\nNÉMESIS: Estoy pensando…';try{const r=await fetch('/.netlify/functions/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q})});const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.error||'No se pudo conectar con el servidor ('+r.status+').');const answer=data.reply||'No he recibido una respuesta válida.';c.textContent='TÚ: '+q+'\n\nNÉMESIS: '+answer;speak(answer);}catch(e){const answer='No he podido conectar con mi núcleo: '+e.message+' Comprueba que la función del servidor esté desplegada.';c.textContent='TÚ: '+q+'\n\nNÉMESIS: '+answer;speak(answer);}}
+async function send() {
+  const input = document.getElementById('msg');
+  const chat = document.getElementById('chat');
+  const message = input.value.trim();
+
+  if (!message && !stream) return;
+
+  let image = null;
+
+  if (stream) {
+    const video = document.getElementById('camera');
+    if (video && video.readyState >= 2) {
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext('2d').drawImage(video, 0, 0);
+
+      image = {
+        mimeType: 'image/jpeg',
+        data: canvas.toDataURL('image/jpeg', 0.75).split(',')[1]
+      };
+    }
+  }
+
+  input.value = '';
+  chat.textContent += '\n\nTÚ: ' + message + '\n\nNÉMESIS: Estoy analizando...';
+
+  try {
+    const response = await fetch('/.netlify/functions/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message, image })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) throw new Error(data.error || 'Error de conexión');
+
+    chat.textContent += '\n' + data.reply;
+    speak(data.reply);
+  } catch (error) {
+    chat.textContent += '\nNo he podido analizar la imagen: ' + error.message;
+  }
+}
 function showImage(e){let f=e.target.files[0];if(!f)return;let im=document.getElementById('preview');im.src=URL.createObjectURL(f);im.style.display='block';}
 window.addEventListener('pagehide',stopCamera);
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
