@@ -256,7 +256,10 @@ setChat('VOZ RECONOCIDA: ' + corrected, false);
       
     };
     recognition.onerror = (event) => { state.textContent = `No se pudo usar el micrófono: ${event.error}.`; };
-    recognition.onend = () => { recognition = null; };
+    recognition.onend = () => {
+  recognition = null;
+  if ($('msg').value.trim()) send();
+};
     recognition.start();
   } catch (error) {
     state.textContent = 'No se pudo iniciar el micrófono. Comprueba los permisos de Chrome.';
