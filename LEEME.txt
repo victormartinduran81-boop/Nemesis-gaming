@@ -1,0 +1,30 @@
+NÉMESIS CORE 0.5 — paquete de conexión segura con Gemini
+
+ESTRUCTURA
+- index.html: interfaz PWA actualizada para enviar consultas al servidor.
+- netlify/functions/chat.mjs: función servidor que llama a Gemini.
+- netlify.toml: configuración de Netlify para publicar la función.
+- manifest.webmanifest, sw.js e iconos: recursos PWA.
+
+REQUISITOS EN NETLIFY
+- Variable secreta GEMINI_API_KEY ya guardada en el proyecto.
+- Alcances: Functions y Runtime (Builds puede permanecer marcado).
+- La publicación debe hacerse desde un repositorio Git conectado a Netlify o mediante Netlify CLI. La carga estática de Netlify Drop no publica funciones serverless.
+
+DESPLIEGUE DESDE GIT
+1. Subir el CONTENIDO de esta carpeta a la raíz de un repositorio GitHub.
+2. En Netlify, importar/conectar ese repositorio al proyecto existente.
+3. Build command: dejar vacío. Publish directory: . (punto).
+4. Confirmar que netlify.toml se detecta y desplegar.
+5. Probar el chat de NÉMESIS.
+
+SEGURIDAD
+- No existe ninguna clave API en los archivos del móvil.
+- No compartir la clave en capturas, chat, HTML ni GitHub.
+- La función solo acepta POST y limita el texto a 8.000 caracteres.
+
+LÍMITES DE ESTA VERSIÓN
+- Chat de texto con Gemini.
+- La cámara sigue siendo una vista local y NO envía vídeo a Gemini.
+- El análisis de capturas, memoria persistente y observación en tiempo real se implementarán en fases posteriores.
+- Modelo por defecto: gemini-2.5-flash; puede cambiarse con GEMINI_MODEL en Netlify si el proyecto tiene acceso a otro modelo.
