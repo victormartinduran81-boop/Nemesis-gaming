@@ -246,10 +246,14 @@ function listen() {
     recognition.maxAlternatives = 1;
     recognition.onstart = () => { state.textContent = 'Escuchando…'; };
     recognition.onresult = (event) => {
-      const transcript = event.results?.[0]?.[0]?.transcript || '';
-      $('msg').value = transcript;
-      state.textContent = 'Te he entendido. Enviando consulta…';
-      send();
+    const transcript = event.results?.[0]?.[0]?.transcript || '';
+const corrected = transcript.replace(/^\s*(?:(?:oye|hola|eh)\s+)?(?:k[eé]bin|k[eé]vin|nem[eé]sis)\b/i, 'NÉMESIS');
+$('msg').value = corrected;
+state.textContent = 'Revisa lo que he escuchado y pulsa Enviar.';
+setChat('VOZ RECONOCIDA: ' + corrected, false);
+      
+      
+      
     };
     recognition.onerror = (event) => { state.textContent = `No se pudo usar el micrófono: ${event.error}.`; };
     recognition.onend = () => { recognition = null; };
