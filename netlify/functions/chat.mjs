@@ -51,8 +51,8 @@ if (image) {
     }
   });
 }
-    ? body.message.trim()
-    : "";
+    
+    
 
   if (!message) return json({ error: "Escribe una consulta." }, 400);
   if (message.length > 8000) {
