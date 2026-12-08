@@ -18,6 +18,39 @@ export default async (req) => {
   }
 
   const message = typeof body?.message === "string"
+  ? body.message.trim()
+  : "";
+
+const image = body?.image;
+
+if (!message && !image) {
+  return json({ error: "Escribe una consulta o envía una imagen." }, 400);
+}
+
+if (message.length > 8000) {
+  return json({ error: "Consulta demasiado larga." }, 413);
+}
+
+const parts = [];
+
+if (message) parts.push({ text: message });
+
+if (image) {
+  if (
+    !["image/jpeg", "image/png", "image/webp"].includes(image.mimeType) ||
+    typeof image.data !== "string" ||
+    image.data.length > 6000000
+  ) {
+    return json({ error: "Imagen no válida o demasiado grande." }, 400);
+  }
+
+  parts.push({
+    inline_data: {
+      mime_type: image.mimeType,
+      data: image.data
+    }
+  });
+}
     ? body.message.trim()
     : "";
 
@@ -43,7 +76,7 @@ export default async (req) => {
           },
           contents: [{
             role: "user",
-            parts: [{ text: message }]
+            parts: parts
           }],
           generationConfig: {
             temperature: 0.7,
