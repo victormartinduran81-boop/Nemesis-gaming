@@ -1,69 +1,321 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090912"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><title>NÉMESIS · Gaming Companion</title>
-<style>
-:root{color-scheme:dark;--bg:#090912;--panel:#131322;--line:#292943;--violet:#9b6cff;--cyan:#62d9ee;--muted:#a5a4bd}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -10%,#302052 0,transparent 48%),var(--bg);color:#f4f1ff;font:15px system-ui,Arial,sans-serif;min-height:100vh}main{max-width:520px;margin:auto;padding:20px 16px 34px}.top{display:flex;align-items:center;gap:12px;margin:10px 0 22px}.logo{width:48px;height:48px;border:1px solid #7953c8;border-radius:15px;display:grid;place-items:center;background:linear-gradient(145deg,#39245f,#11111e);font-size:25px;box-shadow:0 0 25px #8c58ff44}.brand{font-weight:850;letter-spacing:3px;font-size:19px}.sub{color:var(--muted);font-size:11px;letter-spacing:1.5px}.card{background:linear-gradient(145deg,#17172a,#10101b);border:1px solid var(--line);border-radius:20px;padding:17px;margin:13px 0;box-shadow:0 10px 35px #0005}.eyebrow{color:var(--cyan);font-size:11px;letter-spacing:1.7px;font-weight:700}.hero{font-size:24px;font-weight:800;margin:8px 0}.desc{color:var(--muted);line-height:1.5;font-size:13px}.status{display:inline-flex;align-items:center;gap:7px;border:1px solid #315b4a;color:#8ce8bd;border-radius:30px;padding:6px 10px;font-size:11px;margin-top:12px}.dot{width:7px;height:7px;border-radius:50%;background:#61dfa0;box-shadow:0 0 9px #61dfa0}h2{font-size:14px;letter-spacing:1px;margin:0 0 12px}.actions,.tools{display:grid;grid-template-columns:1fr 1fr;gap:10px}.action,.tool{border:1px solid var(--line);background:#19192b;color:#eeeaff;border-radius:14px;padding:13px;text-align:left;min-height:75px}.action b{display:block;margin-bottom:5px}.action small,.tool span{color:var(--muted);font-size:11px}.tool span{display:block;margin-top:4px}button,.filebtn{font:inherit;cursor:pointer}.primary{background:linear-gradient(100deg,#7445cf,#4d70c9);border:0;color:white;border-radius:13px;padding:13px 16px;font-weight:750;width:100%;margin-top:12px}.secondary{background:#1b1b2c;border:1px solid var(--line);color:#e8e4ff;border-radius:12px;padding:11px;width:100%;margin-top:9px}.rowbtn{display:grid;grid-template-columns:1fr 1fr;gap:8px}.chat{min-height:90px;background:#0d0d18;border:1px solid var(--line);border-radius:14px;padding:13px;color:#c9c6dc;font-size:13px;line-height:1.5;white-space:pre-wrap}.inputrow{display:flex;gap:8px;margin-top:10px}.inputrow input{min-width:0;flex:1;background:#0c0c17;border:1px solid var(--line);border-radius:12px;padding:12px;color:white}.inputrow button{background:#6543b4;border:0;border-radius:12px;color:white;padding:0 15px}#camera{width:100%;background:#050509;border-radius:13px;margin-top:10px;display:none;max-height:300px;object-fit:contain}#preview{max-width:100%;max-height:210px;border-radius:12px;margin-top:10px;display:none}.foot{color:#77758f;font-size:11px;text-align:center;margin:20px 4px;line-height:1.5}.notice{font-size:12px;color:#d4c9ff;background:#211a35;padding:10px;border-radius:11px;margin-top:10px}
-</style></head><body><main>
-<header class="top"><div class="logo">◈</div><div><div class="brand">NÉMESIS</div><div class="sub">GAMING COMPANION · CORE 0.5</div></div></header>
-<section class="card"><div class="eyebrow">SISTEMA INICIADO</div><div class="hero">A tu lado en cada partida.</div><div class="desc">La conversación de texto ya puede conectarse a Gemini mediante un servidor seguro. La cámara sigue siendo una vista local: todavía no analiza vídeo en directo.</div><div class="status"><i class="dot"></i> Aplicación web segura · modo de pruebas</div></section>
-<section class="card"><h2>👁️ MODO OBSERVADOR · CÁMARA</h2><div class="desc">Coloca el móvil apuntando a la televisión. La imagen se muestra únicamente en este móvil; no se transmite ni se graba.</div><video id="camera" autoplay playsinline muted></video><div class="rowbtn"><button class="primary" onclick="startCamera()">Activar cámara</button><button class="secondary" onclick="stopCamera()">Detener cámara</button></div><div id="cameraState" class="desc" style="margin-top:9px">Cámara apagada. Pulsa Activar cámara y concede permiso cuando Android lo pregunte.</div><div class="notice">Privacidad: el vídeo permanece en esta página. Al cerrar o detener la cámara, se libera el acceso.</div></section>
-<section class="card"><h2>🎙️ VOZ · HABLA CON NÉMESIS</h2><div class="chat" id="chat">NÉMESIS: Aquí estoy. Escribe o habla para probar la conexión con mi inteligencia artificial.</div><div class="inputrow"><input id="msg" placeholder="Escribe tu consulta…" onkeydown="if(event.key==='Enter')send()"><button onclick="send()">Enviar</button></div><div class="rowbtn"><button class="primary" onclick="listen()">🎙️ Hablar</button><button class="secondary" onclick="stopListening()">Parar escucha</button></div><button class="secondary" onclick="speak('Estoy aquí, preparado para ayudarte en tu partida.')">🔊 Probar voz de NÉMESIS</button><div id="voiceState" class="desc" style="margin-top:8px">La voz usa los servicios disponibles en Chrome y Android. No escucha continuamente en segundo plano.</div></section>
-<section class="card"><h2>⚔️ ASISTENCIA RÁPIDA</h2><div class="actions"><button class="action" onclick="quick('Analiza mi personaje y recomienda una build.')"><b>Optimizar personaje</b><small>Equipo y habilidades</small></button><button class="action" onclick="quick('Ayúdame con el jefe que tengo delante.')"><b>Estrategia contra jefe</b><small>Patrones y combate</small></button><button class="action" onclick="quick('Explícame esta misión.')"><b>Misión actual</b><small>Objetivos y pasos</small></button><button class="action" onclick="quick('¿Qué debería mejorar primero?')"><b>Mejoras</b><small>Prioridades y recursos</small></button></div></section>
-<section class="card"><h2>📷 ANALIZAR UNA CAPTURA</h2><div class="desc">Puedes seleccionar una imagen para verla aquí. La conexión de análisis de capturas se añadirá después. De momento puedes conversar por texto.</div><label class="secondary" style="display:block;text-align:center">Elegir captura<input type="file" accept="image/*" hidden onchange="showImage(event)"></label><img id="preview" alt="Vista previa de captura"></section>
-<section class="card"><h2>MÓDULOS EN DESARROLLO</h2><div class="tools"><div class="tool">👁️ Visión<span>Cámara y capturas</span></div><div class="tool">🧠 Estrategia<span>IA para videojuegos</span></div><div class="tool">🎙️ Voz<span>Conversación manos libres</span></div><div class="tool">🎮 Asistencia<span>PS5 desde el móvil</span></div></div></section>
-<div class="foot">NÉMESIS CORE 0.5 · Chat conectado a Gemini mediante Netlify Functions. La cámara es local; no analiza vídeo en directo ni controla la PS5.</div></main>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090912">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>NÉMESIS · Gaming Companion</title>
+  <style>
+    :root{color-scheme:dark;--bg:#090912;--line:#292943;--violet:#9b6cff;--cyan:#62d9ee;--muted:#a5a4bd}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -10%,#302052 0,transparent 48%),var(--bg);color:#f4f1ff;font:15px system-ui,Arial,sans-serif;min-height:100vh}
+    main{max-width:520px;margin:auto;padding:20px 16px 34px}.top{display:flex;align-items:center;gap:12px;margin:10px 0 22px}
+    .logo{width:48px;height:48px;border:1px solid #7953c8;border-radius:15px;display:grid;place-items:center;background:linear-gradient(145deg,#39245f,#11111e);font-size:25px;box-shadow:0 0 25px #8c58ff44}
+    .brand{font-weight:850;letter-spacing:3px;font-size:19px}.sub{color:var(--muted);font-size:11px;letter-spacing:1.5px}
+    .card{background:linear-gradient(145deg,#17172a,#10101b);border:1px solid var(--line);border-radius:20px;padding:17px;margin:13px 0;box-shadow:0 10px 35px #0005}
+    .eyebrow{color:var(--cyan);font-size:11px;letter-spacing:1.7px;font-weight:700}.hero{font-size:24px;font-weight:800;margin:8px 0}.desc{color:var(--muted);line-height:1.5;font-size:13px}
+    .status{display:inline-flex;align-items:center;gap:7px;border:1px solid #315b4a;color:#8ce8bd;border-radius:30px;padding:6px 10px;font-size:11px;margin-top:12px}.dot{width:7px;height:7px;border-radius:50%;background:#61dfa0;box-shadow:0 0 9px #61dfa0}
+    h2{font-size:14px;letter-spacing:1px;margin:0 0 12px}.actions,.tools{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .action,.tool{border:1px solid var(--line);background:#19192b;color:#eeeaff;border-radius:14px;padding:13px;text-align:left;min-height:75px}
+    .action b{display:block;margin-bottom:5px}.action small,.tool span{color:var(--muted);font-size:11px}.tool span{display:block;margin-top:4px}
+    button,.filebtn{font:inherit;cursor:pointer}.primary{background:linear-gradient(100deg,#7445cf,#4d70c9);border:0;color:white;border-radius:13px;padding:13px 16px;font-weight:750;width:100%;margin-top:12px}
+    .secondary{background:#1b1b2c;border:1px solid var(--line);color:#e8e4ff;border-radius:12px;padding:11px;width:100%;margin-top:9px}
+    button:disabled{opacity:.55;cursor:wait}.rowbtn{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .chat{min-height:90px;max-height:360px;overflow:auto;background:#0d0d18;border:1px solid var(--line);border-radius:14px;padding:13px;color:#c9c6dc;font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+    .inputrow{display:flex;gap:8px;margin-top:10px}.inputrow input{min-width:0;flex:1;background:#0c0c17;border:1px solid var(--line);border-radius:12px;padding:12px;color:white}.inputrow button{background:#6543b4;border:0;border-radius:12px;color:white;padding:0 15px}
+    #camera{width:100%;background:#050509;border-radius:13px;margin-top:10px;display:none;max-height:300px;object-fit:contain}#preview{max-width:100%;max-height:210px;border-radius:12px;margin-top:10px;display:none}
+    .foot{color:#77758f;font-size:11px;text-align:center;margin:20px 4px;line-height:1.5}.notice{font-size:12px;color:#d4c9ff;background:#211a35;padding:10px;border-radius:11px;margin-top:10px}
+    .filelabel{display:block;text-align:center;background:#1b1b2c;border:1px solid var(--line);color:#e8e4ff;border-radius:12px;padding:11px;width:100%;margin-top:9px;cursor:pointer}
+  </style>
+</head>
+<body>
+<main>
+  <header class="top"><div class="logo">◈</div><div><div class="brand">NÉMESIS</div><div class="sub">GAMING COMPANION · CORE 0.6</div></div></header>
+  <section class="card">
+    <div class="eyebrow">SISTEMA INICIADO</div><div class="hero">A tu lado en cada partida.</div>
+    <div class="desc">Asistente de videojuegos conectado a Gemini. Puedes conversar por texto o voz y enviar una captura o una imagen de la cámara para analizarla.</div>
+    <div class="status"><i class="dot"></i> Aplicación web · modo de pruebas</div>
+  </section>
+  <section class="card">
+    <h2>👁️ MODO OBSERVADOR · CÁMARA</h2>
+    <div class="desc">La cámara permanece en este móvil. NÉMESIS solo recibe una fotografía fija cuando envías una consulta mientras la cámara está activa; no transmite vídeo continuo.</div>
+    <video id="camera" autoplay playsinline muted></video>
+    <div class="rowbtn"><button class="primary" id="startCameraBtn" onclick="startCamera()">Activar cámara</button><button class="secondary" onclick="stopCamera()">Detener cámara</button></div>
+    <div id="cameraState" class="desc" style="margin-top:9px">Cámara apagada. Pulsa Activar cámara y concede permiso cuando Android lo pregunte.</div>
+    <div class="notice">Privacidad: no se envía ninguna imagen hasta que pulses Enviar. Al detener la cámara se libera el acceso.</div>
+  </section>
+  <section class="card">
+    <h2>🎙️ VOZ · HABLA CON NÉMESIS</h2>
+    <div class="chat" id="chat" aria-live="polite">NÉMESIS: Aquí estoy. Escribe o habla para probar la conexión con mi inteligencia artificial.</div>
+    <div class="inputrow"><input id="msg" placeholder="Escribe tu consulta…" autocomplete="off"><button id="sendBtn" onclick="send()">Enviar</button></div>
+    <div class="rowbtn"><button class="primary" onclick="listen()">🎙️ Hablar</button><button class="secondary" onclick="stopListening()">Parar escucha</button></div>
+    <button class="secondary" onclick="speak('Estoy aquí, preparado para ayudarte en tu partida.')">🔊 Probar voz de NÉMESIS</button>
+    <div id="voiceState" class="desc" style="margin-top:8px">La voz utiliza los servicios disponibles en Chrome y Android. El micrófono solo se activa cuando pulsas Hablar.</div>
+  </section>
+  <section class="card">
+    <h2>⚔️ ASISTENCIA RÁPIDA</h2>
+    <div class="actions">
+      <button class="action" onclick="quick('Analiza mi personaje y recomienda una build.')"><b>Optimizar personaje</b><small>Equipo y habilidades</small></button>
+      <button class="action" onclick="quick('Ayúdame con el jefe que tengo delante.')"><b>Estrategia contra jefe</b><small>Patrones y combate</small></button>
+      <button class="action" onclick="quick('Explícame esta misión.')"><b>Misión actual</b><small>Objetivos y pasos</small></button>
+      <button class="action" onclick="quick('¿Qué debería mejorar primero?')"><b>Mejoras</b><small>Prioridades y recursos</small></button>
+    </div>
+  </section>
+  <section class="card">
+    <h2>📷 ANALIZAR UNA CAPTURA</h2>
+    <div class="desc">Elige una captura de pantalla o fotografía. Se reducirá su tamaño antes de enviarla para que la conexión sea más estable.</div>
+    <label class="filelabel">Elegir captura o imagen<input id="imageFile" type="file" accept="image/jpeg,image/png,image/webp" hidden></label>
+    <img id="preview" alt="Vista previa de la imagen seleccionada">
+    <div id="imageState" class="desc" style="margin-top:8px">Ninguna imagen seleccionada.</div>
+    <button class="secondary" id="clearImageBtn" onclick="clearSelectedImage()" style="display:none">Quitar imagen</button>
+  </section>
+  <section class="card">
+    <h2>MÓDULOS EN DESARROLLO</h2>
+    <div class="tools"><div class="tool">👁️ Visión<span>Análisis de capturas y fotos</span></div><div class="tool">🧠 Estrategia<span>IA para videojuegos</span></div><div class="tool">🎙️ Voz<span>Conversación por voz</span></div><div class="tool">🎮 Asistencia<span>Consejos para PS5</span></div></div>
+  </section>
+  <div class="foot">NÉMESIS CORE 0.6 · La cámara envía imágenes fijas solo al pulsar Enviar. No analiza vídeo en directo ni controla la PS5.</div>
+</main>
 <script>
-let stream=null,recognition=null;
-async function startCamera(){const s=document.getElementById('cameraState'),v=document.getElementById('camera');try{if(!navigator.mediaDevices?.getUserMedia)throw new Error('El navegador no permite acceder a la cámara. Abre NÉMESIS desde su dirección https segura en Chrome.');stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});v.srcObject=stream;v.style.display='block';s.textContent='Cámara activa. Apunta a la televisión; la imagen solo se muestra en tu móvil.';}catch(e){s.textContent='No se pudo activar la cámara: '+e.message;}}
-function stopCamera(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}const v=document.getElementById('camera');v.srcObject=null;v.style.display='none';document.getElementById('cameraState').textContent='Cámara apagada.';}
-function speak(t){if(!('speechSynthesis'in window)){document.getElementById('voiceState').textContent='Este navegador no dispone de voz de salida.';return;}speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang='es-ES';let vs=speechSynthesis.getVoices();let male=vs.find(x=>/es[-_]ES/i.test(x.lang)&&/male|mascul/i.test(x.name));if(male)u.voice=male;u.rate=.96;u.pitch=.88;speechSynthesis.speak(u);}
-function listen(){const R=window.SpeechRecognition||window.webkitSpeechRecognition,s=document.getElementById('voiceState');if(!R){s.textContent='Chrome no ofrece reconocimiento de voz en este dispositivo. Puedes escribir y probar la voz de salida.';return;}try{recognition=new R();recognition.lang='es-ES';recognition.interimResults=false;recognition.onstart=()=>s.textContent='Escuchando ahora…';recognition.onresult=e=>{document.getElementById('msg').value=e.results[0][0].transcript;s.textContent='Te he entendido. Preparando respuesta hablada de prueba.';send();};recognition.onerror=e=>s.textContent='No se pudo usar el micrófono: '+e.error;recognition.onend=()=>{};recognition.start();}catch(e){s.textContent='No se pudo iniciar el micrófono. Comprueba los permisos de Chrome.';}}
-function stopListening(){if(recognition){recognition.stop();recognition=null;}document.getElementById('voiceState').textContent='Escucha detenida.';}
-function quick(t){document.getElementById('msg').value=t;document.getElementById('chat').textContent='CONSULTA PREPARADA: '+t+'\nPulsa Enviar para consultar a Gemini.';}
-async function send() {
-  const input = document.getElementById('msg');
-  const chat = document.getElementById('chat');
-  const message = input.value.trim();
+'use strict';
+let cameraStream = null;
+let recognition = null;
+let selectedImage = null;
+let isSending = false;
 
-  if (!message && !stream) return;
+const $ = (id) => document.getElementById(id);
 
-  let image = null;
+function setChat(text, append = true) {
+  const chat = $('chat');
+  chat.textContent = append ? `${chat.textContent}\n\n${text}` : text;
+  chat.scrollTop = chat.scrollHeight;
+}
 
-  if (stream) {
-    const video = document.getElementById('camera');
-    if (video && video.readyState >= 2) {
-      const canvas = document.createElement('canvas');
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      canvas.getContext('2d').drawImage(video, 0, 0);
+function cleanForSpeech(value) {
+  return String(value || '')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/`([^`]*)`/g, '$1')
+    .replace(/!?\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/^\s{0,3}#{1,6}\s*/gm, '')
+    .replace(/^\s*[-*+]\s+/gm, '')
+    .replace(/^\s*>\s?/gm, '')
+    .replace(/[*_~]{1,3}/g, '')
+    .replace(/\|/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
-      image = {
-        mimeType: 'image/jpeg',
-        data: canvas.toDataURL('image/jpeg', 0.75).split(',')[1]
-      };
-    }
+function chooseSpanishVoice(voices) {
+  const spanish = voices.filter(v => /^es([_-]|$)/i.test(v.lang || ''));
+  return spanish.find(v => /es[-_]ES/i.test(v.lang || '')) || spanish[0] || null;
+}
+
+function speak(text) {
+  const state = $('voiceState');
+  if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
+    state.textContent = 'Este navegador no dispone de voz de salida. Puedes seguir usando el chat escrito.';
+    return;
   }
+  const cleanText = cleanForSpeech(text);
+  if (!cleanText) return;
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(cleanText);
+  utterance.lang = 'es-ES';
+  utterance.rate = 0.96;
+  utterance.pitch = 1;
+  const voices = window.speechSynthesis.getVoices();
+  const voice = chooseSpanishVoice(voices);
+  if (voice) utterance.voice = voice;
+  utterance.onstart = () => { state.textContent = voice ? `Hablando con la voz ${voice.name}.` : 'Hablando en español con la voz predeterminada del dispositivo.'; };
+  utterance.onerror = () => { state.textContent = 'No se pudo reproducir la voz. Comprueba las voces de texto a voz de Android.'; };
+  window.speechSynthesis.speak(utterance);
+}
 
+async function startCamera() {
+  const state = $('cameraState');
+  const video = $('camera');
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error('Abre NÉMESIS desde su dirección HTTPS en Chrome.');
+    stopCamera(false);
+    cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+    video.srcObject = cameraStream;
+    video.style.display = 'block';
+    await video.play().catch(() => {});
+    state.textContent = 'Cámara activa. Se enviará una fotografía fija únicamente cuando pulses Enviar.';
+  } catch (error) {
+    state.textContent = `No se pudo activar la cámara: ${error.message}`;
+  }
+}
+
+function stopCamera(updateState = true) {
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(track => track.stop());
+    cameraStream = null;
+  }
+  const video = $('camera');
+  if (video) { video.srcObject = null; video.style.display = 'none'; }
+  if (updateState && $('cameraState')) $('cameraState').textContent = 'Cámara apagada.';
+}
+
+function captureCameraImage() {
+  const video = $('camera');
+  if (!cameraStream || !video || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return null;
+  const maxSide = 1280;
+  const scale = Math.min(1, maxSide / Math.max(video.videoWidth, video.videoHeight));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+  canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+  canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+  return { mimeType: 'image/jpeg', data: canvas.toDataURL('image/jpeg', 0.82).split(',')[1] };
+}
+
+function imageFileToPayload(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !/^image\/(jpeg|png|webp)$/i.test(file.type)) {
+      reject(new Error('Selecciona una imagen JPG, PNG o WEBP.'));
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const maxSide = 1280;
+        const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+        URL.revokeObjectURL(url);
+        resolve({ mimeType: 'image/jpeg', data: dataUrl.split(',')[1] });
+      } catch (error) {
+        URL.revokeObjectURL(url);
+        reject(error);
+      }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('No se pudo leer la imagen.')); };
+    img.src = url;
+  });
+}
+
+$('imageFile').addEventListener('change', async (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  $('imageState').textContent = 'Preparando imagen…';
+  try {
+    selectedImage = await imageFileToPayload(file);
+    const previewUrl = URL.createObjectURL(file);
+    const preview = $('preview');
+    if (preview.dataset.url) URL.revokeObjectURL(preview.dataset.url);
+    preview.dataset.url = previewUrl;
+    preview.src = previewUrl;
+    preview.style.display = 'block';
+    $('imageState').textContent = `Imagen preparada: ${file.name}. Pulsa Enviar y escribe qué quieres que analice.`;
+    $('clearImageBtn').style.display = 'block';
+  } catch (error) {
+    selectedImage = null;
+    $('imageState').textContent = error.message;
+  }
+});
+
+function clearSelectedImage() {
+  selectedImage = null;
+  $('imageFile').value = '';
+  const preview = $('preview');
+  if (preview.dataset.url) URL.revokeObjectURL(preview.dataset.url);
+  preview.removeAttribute('src');
+  preview.dataset.url = '';
+  preview.style.display = 'none';
+  $('imageState').textContent = 'Ninguna imagen seleccionada.';
+  $('clearImageBtn').style.display = 'none';
+}
+
+function listen() {
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const state = $('voiceState');
+  if (!Recognition) {
+    state.textContent = 'Este Chrome no ofrece reconocimiento de voz en este dispositivo. Puedes escribir y usar la voz de salida.';
+    return;
+  }
+  stopListening(false);
+  try {
+    recognition = new Recognition();
+    recognition.lang = 'es-ES';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    recognition.onstart = () => { state.textContent = 'Escuchando…'; };
+    recognition.onresult = (event) => {
+      const transcript = event.results?.[0]?.[0]?.transcript || '';
+      $('msg').value = transcript;
+      state.textContent = 'Te he entendido. Enviando consulta…';
+      send();
+    };
+    recognition.onerror = (event) => { state.textContent = `No se pudo usar el micrófono: ${event.error}.`; };
+    recognition.onend = () => { recognition = null; };
+    recognition.start();
+  } catch (error) {
+    state.textContent = 'No se pudo iniciar el micrófono. Comprueba los permisos de Chrome.';
+  }
+}
+
+function stopListening(updateState = true) {
+  if (recognition) {
+    try { recognition.onend = null; recognition.stop(); } catch (_) {}
+    recognition = null;
+  }
+  if (updateState) $('voiceState').textContent = 'Escucha detenida.';
+}
+
+function quick(text) {
+  $('msg').value = text;
+  $('msg').focus();
+  setChat(`CONSULTA PREPARADA: ${text}\nPulsa Enviar para consultar a Gemini.`, false);
+}
+
+async function send() {
+  if (isSending) return;
+  const input = $('msg');
+  const message = input.value.trim();
+  let image = selectedImage || captureCameraImage();
+  if (!message && !image) {
+    $('voiceState').textContent = 'Escribe una consulta, selecciona una captura o activa la cámara.';
+    return;
+  }
+  if (!message && image) {
+    // Prompt explícito para que el modelo sepa qué hacer con una imagen enviada sin texto.
+  }
+  isSending = true;
+  $('sendBtn').disabled = true;
   input.value = '';
-  chat.textContent += '\n\nTÚ: ' + message + '\n\nNÉMESIS: Estoy analizando...';
-
+  setChat(`TÚ: ${message || 'Analiza esta imagen y dime qué aparece en pantalla.'}\n\nNÉMESIS: Estoy analizando…`);
   try {
     const response = await fetch('/.netlify/functions/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message, image })
+      body: JSON.stringify({ message: message || 'Analiza esta imagen de mi videojuego. Describe lo que ves y dame recomendaciones útiles.', image })
     });
-
-    const data = await response.json();
-
-    if (!response.ok) throw new Error(data.error || 'Error de conexión');
-
-    chat.textContent += '\n' + data.reply;
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || `Error del servidor (${response.status})`);
+    if (typeof data.reply !== 'string' || !data.reply.trim()) throw new Error('Gemini devolvió una respuesta vacía.');
+    setChat(`NÉMESIS: ${data.reply}`);
     speak(data.reply);
+    if (selectedImage) clearSelectedImage();
   } catch (error) {
-    chat.textContent += '\nNo he podido analizar la imagen: ' + error.message;
+    setChat(`NÉMESIS: No he podido completar la consulta. ${error.message}`);
+  } finally {
+    isSending = false;
+    $('sendBtn').disabled = false;
   }
 }
-function showImage(e){let f=e.target.files[0];if(!f)return;let im=document.getElementById('preview');im.src=URL.createObjectURL(f);im.style.display='block';}
-window.addEventListener('pagehide',stopCamera);
-if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
-</script></body></html>
+
+$('msg').addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') { event.preventDefault(); send(); }
+});
+window.addEventListener('pagehide', () => { stopCamera(); stopListening(false); });
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>
