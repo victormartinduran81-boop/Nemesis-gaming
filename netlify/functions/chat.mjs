@@ -54,10 +54,10 @@ if (image) {
     
     
 
-  if (!message) return json({ error: "Escribe una consulta." }, 400);
-  if (message.length > 8000) {
-    return json({ error: "Consulta demasiado larga." }, 413);
-  }
+  
+  
+    
+  
 
   const system = "Eres NÉMESIS, un asistente universal de videojuegos en español de España. Ayudas con builds, equipo, habilidades, jefes, misiones y estrategias. Sé claro, práctico y honesto. No afirmes ver partidas ni imágenes que no se te hayan enviado.";
 
