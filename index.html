@@ -92,6 +92,70 @@ function setChat(text, append = true) {
   chat.scrollTop = chat.scrollHeight;
 }
 
+// ===== MEMORIA LOCAL DE NÉMESIS =====
+const MEMORY_KEY = 'nemesis_chat_history_v1';
+const MAX_HISTORY_MESSAGES = 20;
+
+let chatHistory = [];
+
+function loadChatHistory() {
+  try {
+    const saved = localStorage.getItem(MEMORY_KEY);
+    if (!saved) return;
+
+    const parsed = JSON.parse(saved);
+    if (!Array.isArray(parsed)) return;
+
+    chatHistory = parsed
+      .filter(item =>
+        item &&
+        (item.role === 'user' || item.role === 'model') &&
+        typeof item.text === 'string'
+      )
+      .slice(-MAX_HISTORY_MESSAGES);
+
+    renderChatHistory();
+  } catch (error) {
+    chatHistory = [];
+  }
+}
+
+function saveChatHistory() {
+  try {
+    localStorage.setItem(MEMORY_KEY, JSON.stringify(chatHistory));
+  } catch (error) {
+    $('voiceState').textContent =
+      'No se pudo guardar la memoria en el móvil.';
+  }
+}
+
+function renderChatHistory() {
+  if (!chatHistory.length) return;
+
+  const chat = $('chat');
+
+  chat.textContent = chatHistory.map(item =>
+    `${item.role === 'user' ? 'TÚ' : 'NÉMESIS'}: ${item.text}`
+  ).join('\n\n');
+
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function rememberTurn(userText, reply) {
+  chatHistory.push(
+    { role: 'user', text: userText },
+    { role: 'model', text: reply }
+  );
+
+  chatHistory = chatHistory.slice(-MAX_HISTORY_MESSAGES);
+
+  saveChatHistory();
+  renderChatHistory();
+}
+
+loadChatHistory();
+// ===== FIN DE MEMORIA LOCAL =====
+
 function cleanForSpeech(value) {
   return String(value || '')
     .replace(/```[\s\S]*?```/g, ' ')
