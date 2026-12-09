@@ -23,6 +23,21 @@ export default async (req) => {
   const message = typeof body?.message === "string" ? body.message.trim() : "";
   const image = body?.image ?? null;
 
+const history = Array.isArray(body?.history)
+  ? body.history
+      .slice(-20)
+      .filter(item =>
+        item &&
+        (item.role === "user" || item.role === "model") &&
+        typeof item.text === "string" &&
+        item.text.trim()
+      )
+      .map(item => ({
+        role: item.role,
+        parts: [{ text: item.text.slice(0, MAX_MESSAGE_LENGTH) }]
+      }))
+  : [];
+
   if (!message && !image) {
     return json({ error: "Escribe una consulta o selecciona una imagen." }, 400);
   }
