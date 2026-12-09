@@ -88,7 +88,7 @@ const history = Array.isArray(body?.history)
         },
         body: JSON.stringify({
           system_instruction: { parts: [{ text: system }] },
-          contents: [{ role: "user", parts }],
+          contents: [...history, { role: "user", parts }],
           generationConfig: {
             temperature: 0.65,
             maxOutputTokens: 900
