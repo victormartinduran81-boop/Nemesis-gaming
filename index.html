@@ -344,34 +344,59 @@ function quick(text) {
   setChat(`CONSULTA PREPARADA: ${text}\nPulsa Enviar para consultar a Gemini.`, false);
 }
 
+
 async function send() {
   if (isSending) return;
+
   const input = $('msg');
   const message = input.value.trim();
+  const userText = message || 'Analiza esta imagen de mi videojuego. Describe lo que ves y dame recomendaciones útiles.';
   let image = selectedImage || captureCameraImage();
+
   if (!message && !image) {
     $('voiceState').textContent = 'Escribe una consulta, selecciona una captura o activa la cámara.';
     return;
   }
-  if (!message && image) {
-    // Prompt explícito para que el modelo sepa qué hacer con una imagen enviada sin texto.
-  }
+
   isSending = true;
   $('sendBtn').disabled = true;
   input.value = '';
-  setChat(`TÚ: ${message || 'Analiza esta imagen y dime qué aparece en pantalla.'}\n\nNÉMESIS: Estoy analizando…`);
+
+  setChat(`TÚ: ${userText}\n\nNÉMESIS: Estoy analizando…`);
+
   try {
+    const history = chatHistory
+      .slice(-MAX_HISTORY_MESSAGES)
+      .map(item => ({
+        role: item.role,
+        text: item.text
+      }));
+
     const response = await fetch('/.netlify/functions/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: message || 'Analiza esta imagen de mi videojuego. Describe lo que ves y dame recomendaciones útiles.', image })
+      body: JSON.stringify({
+        message: userText,
+        image,
+        history
+      })
     });
+
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || `Error del servidor (${response.status})`);
-    if (typeof data.reply !== 'string' || !data.reply.trim()) throw new Error('Gemini devolvió una respuesta vacía.');
-    setChat(`NÉMESIS: ${data.reply}`);
+
+    if (!response.ok) {
+      throw new Error(data.error || `Error del servidor (${response.status})`);
+    }
+
+    if (typeof data.reply !== 'string' || !data.reply.trim()) {
+      throw new Error('Gemini devolvió una respuesta vacía.');
+    }
+
+    rememberTurn(userText, data.reply);
     speak(data.reply);
+
     if (selectedImage) clearSelectedImage();
+
   } catch (error) {
     setChat(`NÉMESIS: No he podido completar la consulta. ${error.message}`);
   } finally {
@@ -380,8 +405,40 @@ async function send() {
   }
 }
 
-$('msg').addEventListener('keydown', (event) => {
-  if (event.key === 'Enter') { event.preventDefault(); send(); }
+  
+  
+  
+  
+
+     
+    
+  
+  
+    
+  
+  
+  
+  
+  
+  
+    
+      
+       
+
+  
+    
+    
+    
+  
+  
+
+    
+    
+  
+
+
+
+   
 });
 window.addEventListener('pagehide', () => { stopCamera(); stopListening(false); });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
