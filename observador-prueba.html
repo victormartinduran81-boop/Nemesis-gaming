@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#11101d">
+<title>NÉMESIS · Observador de prueba</title>
+<style>
+:root{color-scheme:dark;--bg:#0d0c17;--panel:#171526;--line:#302d45;--accent:#7650d5;--text:#f2efff;--muted:#aaa5c0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px system-ui,sans-serif;padding:18px}
+main{max-width:680px;margin:auto}.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;margin:0 0 16px}
+h1{font-size:23px;margin:0 0 6px}h2{font-size:17px;margin:0 0 12px}.muted{color:var(--muted);font-size:14px;line-height:1.5}
+video{width:100%;max-height:360px;object-fit:contain;background:#050509;border-radius:12px;display:none;margin:12px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}button{border:0;border-radius:12px;padding:13px 16px;background:var(--accent);color:white;font-weight:650;font-size:15px;flex:1;min-width:135px}button.secondary{background:#29263b;border:1px solid var(--line)}button:disabled{opacity:.5}
+#state{margin-top:12px;padding:12px;border-radius:12px;background:#211d33;color:#ded6ff;font-size:14px;line-height:1.45}
+#log{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;background:#0b0a13;border:1px solid var(--line);border-radius:12px;padding:14px;min-height:90px;line-height:1.5}
+small{color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+<section class="card">
+<h1>◈ NÉMESIS · MODO OBSERVADOR</h1>
+<p class="muted">Prototipo aislado para probar la cámara del móvil apuntando a la pantalla de la PS5. No modifica la aplicación principal.</p>
+</section>
+<section class="card">
+<h2>1. Cámara</h2>
+<video id="camera" autoplay playsinline muted></video>
+<div class="row">
+<button id="cameraOn">Activar cámara</button>
+<button id="cameraOff" class="secondary">Apagar cámara</button>
+</div>
+<div class="row">
+<button id="observeOn">Iniciar observación</button>
+<button id="observeOff" class="secondary">Detener observación</button>
+</div>
+<div id="state">Cámara apagada. Actívala y apunta el móvil a la pantalla antes de iniciar la observación.</div>
+<p class="muted">La prueba toma una imagen cada 10 segundos mientras esta página está abierta y visible. Las imágenes se envían a Gemini para su análisis; no se graba ni se guarda vídeo. Detén la observación cuando quieras.</p>
+</section>
+<section class="card">
+<h2>2. Lo que detecta NÉMESIS</h2>
+<div id="log">NÉMESIS: Esperando a que actives la cámara.</div>
+<div class="row">
+<button id="voiceTest" class="secondary">Probar voz</button>
+</div>
+<small>Los avisos se leen en español si el dispositivo dispone de voz española.</small>
+</section>
+</main>
+<script>
+'use strict';
+const API_URL = 'https://nemesis-gaming.victormartinduran81.workers.dev/api/chat';
+const $ = id => document.getElementById(id);
+let stream = null;
+let observing = false;
+let timer = null;
+let busy = false;
+let lastObservation = '';
+let lastAlert = '';
+let lastAlertAt = 0;
+
+function say(text) {
+  if (!('speechSynthesis' in window) || !text) return;
+  const clean = String(text).replace(/[*_#`]/g,' ').replace(/\s+/g,' ').trim();
+  speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(clean);
+  utterance.lang = 'es-ES';
+  utterance.rate = 0.96;
+  const voices = speechSynthesis.getVoices();
+  utterance.voice = voices.find(v => /^es[-_]ES/i.test(v.lang)) || voices.find(v => /^es/i.test(v.lang)) || null;
+  speechSynthesis.speak(utterance);
+}
+function log(text) {
+  $('log').textContent = text;
+  $('log').scrollTop = $('log').scrollHeight;
+}
+async function startCamera() {
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error('Abre esta página desde HTTPS en Chrome.');
+    stopCamera(false);
+    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+    $('camera').srcObject = stream;
+    $('camera').style.display = 'block';
+    await $('camera').play();
+    $('state').textContent = 'Cámara activa. Comprueba el encuadre y pulsa Iniciar observación.';
+  } catch(e) {
+    $('state').textContent = 'No se pudo activar la cámara: ' + e.message;
+  }
+}
+function stopCamera(update=true) {
+  stopObservation();
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null;
+  $('camera').srcObject = null;
+  $('camera').style.display = 'none';
+  if(update) $('state').textContent = 'Cámara apagada.';
+}
+function capture() {
+  const v = $('camera');
+  if (!stream || v.readyState < 2 || !v.videoWidth || !v.videoHeight) return null;
+  const max = 1024, scale = Math.min(1,max/Math.max(v.videoWidth,v.videoHeight));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(v.videoWidth*scale);
+  canvas.height = Math.round(v.videoHeight*scale);
+  canvas.getContext('2d').drawImage(v,0,0,canvas.width,canvas.height);
+  return {mimeType:'image/jpeg',data:canvas.toDataURL('image/jpeg',0.72).split(',')[1]};
+}
+async function startObservation() {
+  if(observing) return;
+  if(!stream) { $('state').textContent='Primero activa la cámara.'; return; }
+  observing = true;
+  lastObservation = '';
+  lastAlert = '';
+  $('state').textContent='Observación activa: primera imagen en análisis.';
+  await observeOnce();
+  if(observing) timer = setInterval(observeOnce,10000);
+}
+function stopObservation() {
+  observing = false;
+  if(timer) clearInterval(timer);
+  timer = null;
+  if(stream) $('state').textContent='Observación detenida. La cámara sigue activa hasta que la apagues.';
+}
+async function observeOnce() {
+  if(!observing || busy || document.visibilityState !== 'visible') return;
+  const image = capture();
+  if(!image) { $('state').textContent='No se pudo capturar la imagen. Comprueba la cámara.'; return; }
+  busy = true;
+  $('state').textContent='Analizando la partida…';
+  const prompt = [
+    'Eres NÉMESIS, asistente de videojuegos en español de España.',
+    'Analiza esta imagen fija de la pantalla de juego.',
+    'Observación anterior: '+(lastObservation || 'ninguna'),
+    'Compara lo que se ve ahora con lo anterior.',
+    'Solo usa AVISO: si hay algo importante que requiere actuar ahora (peligro inmediato, ataque de jefe, mecánica urgente u oportunidad clara). Da una instrucción breve.',
+    'Si no hay algo urgente, responde OBSERVACIÓN: y una frase objetiva sobre el estado visible.',
+    'No inventes elementos, no repitas el mismo aviso si nada ha cambiado y no digas que estás viendo vídeo en directo.'
+  ].join(' ');
+  try {
+    const response = await fetch(API_URL,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({message:prompt,image,history:[]})
+    });
+    const data = await response.json().catch(()=>({}));
+    if(!response.ok) throw new Error(data.error || 'Error del servidor '+response.status);
+    const reply = (data.reply || '').trim();
+    if(!reply) throw new Error('Gemini no ha devuelto texto.');
+    if(/^AVISO:/i.test(reply)) {
+      const alertText = reply.replace(/^AVISO:\s*/i,'').trim();
+      lastObservation = alertText;
+      const now = Date.now();
+      if(alertText && (alertText !== lastAlert || now-lastAlertAt > 60000)) {
+        lastAlert = alertText;
+        lastAlertAt = now;
+        log('NÉMESIS · AVISO\n'+alertText);
+        say(alertText);
+      }
+    } else {
+      lastObservation = reply.replace(/^OBSERVACIÓN:\s*/i,'').trim();
+      $('state').textContent='Observando. Próximo análisis en 10 segundos.';
+      log('NÉMESIS · '+lastObservation);
+      lastAlert = '';
+    }
+  } catch(e) {
+    $('state').textContent='Error de análisis: '+e.message;
+  } finally {
+    busy = false;
+  }
+}
+$('cameraOn').addEventListener('click',startCamera);
+$('cameraOff').addEventListener('click',()=>stopCamera());
+$('observeOn').addEventListener('click',startObservation);
+$('observeOff').addEventListener('click',stopObservation);
+$('voiceTest').addEventListener('click',()=>say('NÉMESIS está preparado para observar tu partida.'));
+document.addEventListener('visibilitychange',()=>{
+  if(observing && document.visibilityState !== 'visible') $('state').textContent='Observación pausada mientras la página está en segundo plano.';
+});
+window.addEventListener('pagehide',()=>{stopObservation();stopCamera(false);});
+</script>
+</body>
+</html>
