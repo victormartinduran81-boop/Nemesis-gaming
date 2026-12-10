@@ -439,7 +439,7 @@ async function send() {
 
 
    
-});
+
 window.addEventListener('pagehide', () => { stopCamera(); stopListening(false); });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
