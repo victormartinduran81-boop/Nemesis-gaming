@@ -1,0 +1,8 @@
+
+netlify/
+netlify.toml
+LEEME.txt
+README.md
+wrangler.jsonc
+worker.js
+.assetsignore
