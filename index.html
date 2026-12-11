@@ -52,7 +52,7 @@
     <div class="inputrow"><input id="msg" placeholder="Escribe tu consulta…" autocomplete="off"><button id="sendBtn" onclick="send()">Enviar</button></div>
     <div class="rowbtn"><button class="primary" id="listenBtn" onclick="listen()">🎙️ Activar manos libres</button><button class="secondary" onclick="stopListening()">Detener manos libres</button></div>
     <button class="secondary" onclick="speak('Estoy aquí, preparado para ayudarte en tu partida.')">🔊 Probar voz de NÉMESIS</button>
-    <div id="voiceState" class="desc" style="margin-top:8px">Modo manos libres: el micrófono permanece escuchando mientras esté activado, pero NÉMESIS solo procesa una consulta cuando empiezas diciendo «Némesis». La respuesta se reproduce por voz. Desactívalo cuando no estés jugando.</div>
+    <div id="voiceState" class="desc" style="margin-top:8px">Modo manos libres continuo: mientras esté activado, escucho tus frases y las envío automáticamente después de cada pausa. No necesitas decir «Némesis» en cada turno. Desactívalo cuando no quieras que el micrófono escuche.</div>
   </section>
   <section class="card">
     <h2>⚔️ ASISTENCIA RÁPIDA</h2>
@@ -331,20 +331,12 @@ function startRecognitionSession() {
       }
       words = words.trim();
       if (!words) return;
-      // Solo responde cuando el jugador la llama por su nombre.
-      const wake = words.match(/^(?:(?:oye|hola|eh)\s+)?n[eé]mesis\b[\s,.:;-]*(.*)$/i);
-      if (!wake) {
-        state.textContent = 'Sigo escuchando. Empieza tu consulta diciendo «Némesis».';
-        return;
-      }
-      const command = (wake[1] || '').trim();
-      if (!command) {
-        state.textContent = 'Te escucho. Di «Némesis» seguido de tu consulta.';
-        return;
-      }
-      $('msg').value = command;
+      // En modo manos libres continuo no hace falta palabra de activación.
+      if (session.phraseQueued) return;
+      session.phraseQueued = true;
+      $('msg').value = words;
       state.textContent = 'Te he escuchado. Enviando consulta…';
-      setChat('VOZ RECONOCIDA: ' + command, false);
+      setChat('VOZ RECONOCIDA: ' + words, false);
       try { session.stop(); } catch (_) {}
     };
     session.onerror = (event) => {
