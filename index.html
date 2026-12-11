@@ -50,9 +50,9 @@
     <h2>🎙️ VOZ · HABLA CON NÉMESIS</h2>
     <div class="chat" id="chat" aria-live="polite">NÉMESIS: Aquí estoy. Escribe o habla para probar la conexión con mi inteligencia artificial.</div>
     <div class="inputrow"><input id="msg" placeholder="Escribe tu consulta…" autocomplete="off"><button id="sendBtn" onclick="send()">Enviar</button></div>
-    <div class="rowbtn"><button class="primary" onclick="listen()">🎙️ Hablar</button><button class="secondary" onclick="stopListening()">Parar escucha</button></div>
+    <div class="rowbtn"><button class="primary" id="listenBtn" onclick="listen()">🎙️ Activar manos libres</button><button class="secondary" onclick="stopListening()">Detener manos libres</button></div>
     <button class="secondary" onclick="speak('Estoy aquí, preparado para ayudarte en tu partida.')">🔊 Probar voz de NÉMESIS</button>
-    <div id="voiceState" class="desc" style="margin-top:8px">La voz utiliza los servicios disponibles en Chrome y Android. El micrófono solo se activa cuando pulsas Hablar.</div>
+    <div id="voiceState" class="desc" style="margin-top:8px">Modo manos libres: al activarlo, el micrófono permanece escuchando. Cada frase reconocida se envía a Gemini y la respuesta se reproduce por voz. No hay palabra de activación; desactívalo cuando no estés jugando.</div>
   </section>
   <section class="card">
     <h2>⚔️ ASISTENCIA RÁPIDA</h2>
