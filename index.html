@@ -83,6 +83,8 @@ let cameraStream = null;
 let recognition = null;
 let selectedImage = null;
 let isSending = false;
+let handsFreeEnabled = false;
+let speechRestartTimer = null;
 
 const $ = (id) => document.getElementById(id);
 
@@ -175,14 +177,15 @@ function chooseSpanishVoice(voices) {
   return spanish.find(v => /es[-_]ES/i.test(v.lang || '')) || spanish[0] || null;
 }
 
-function speak(text) {
+function speak(text, onDone = null) {
   const state = $('voiceState');
   if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
     state.textContent = 'Este navegador no dispone de voz de salida. Puedes seguir usando el chat escrito.';
+    if (onDone) onDone();
     return;
   }
   const cleanText = cleanForSpeech(text);
-  if (!cleanText) return;
+  if (!cleanText) { if (onDone) onDone(); return; }
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(cleanText);
   utterance.lang = 'es-ES';
@@ -192,7 +195,8 @@ function speak(text) {
   const voice = chooseSpanishVoice(voices);
   if (voice) utterance.voice = voice;
   utterance.onstart = () => { state.textContent = voice ? `Hablando con la voz ${voice.name}.` : 'Hablando en español con la voz predeterminada del dispositivo.'; };
-  utterance.onerror = () => { state.textContent = 'No se pudo reproducir la voz. Comprueba las voces de texto a voz de Android.'; };
+  utterance.onerror = () => { state.textContent = 'No se pudo reproducir la voz. Comprueba las voces de texto a voz de Android.'; if (onDone) onDone(); };
+  utterance.onend = () => { if (onDone) onDone(); };
   window.speechSynthesis.speak(utterance);
 }
 
@@ -296,48 +300,85 @@ function clearSelectedImage() {
 }
 
 function listen() {
+  if (handsFreeEnabled) { stopListening(); return; }
+  handsFreeEnabled = true;
+  $('listenBtn').textContent = '🎙️ Manos libres activado';
+  startRecognitionSession();
+}
+
+function startRecognitionSession() {
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const state = $('voiceState');
+  if (!handsFreeEnabled) return;
   if (!Recognition) {
-    state.textContent = 'Este Chrome no ofrece reconocimiento de voz en este dispositivo. Puedes escribir y usar la voz de salida.';
+    handsFreeEnabled = false;
+    $('listenBtn').textContent = '🎙️ Activar manos libres';
+    state.textContent = 'Este Chrome no ofrece reconocimiento de voz en este dispositivo.';
     return;
   }
-  stopListening(false);
   try {
-    recognition = new Recognition();
-    recognition.lang = 'es-ES';
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
-    recognition.onstart = () => { state.textContent = 'Escuchando…'; };
-    recognition.onresult = (event) => {
-    const transcript = event.results?.[0]?.[0]?.transcript || '';
-const corrected = transcript.replace(/^\s*(?:(?:oye|hola|eh)\s+)?(?:k[eé]bin|k[eé]vin|nem[eé]sis)\b/i, 'NÉMESIS');
-$('msg').value = corrected;
-state.textContent = 'Revisa lo que he escuchado y pulsa Enviar.';
-setChat('VOZ RECONOCIDA: ' + corrected, false);
-      
-      
-      
+    const session = new Recognition();
+    recognition = session;
+    session.lang = 'es-ES';
+    session.continuous = true;
+    session.interimResults = false;
+    session.maxAlternatives = 1;
+    session.onstart = () => { state.textContent = 'Manos libres activo. Estoy escuchando; cada frase se enviará automáticamente.'; };
+    session.onresult = (event) => {
+      let words = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        if (event.results[i].isFinal) words += event.results[i][0].transcript + ' ';
+      }
+      words = words.trim();
+      if (!words) return;
+      $('msg').value = words;
+      state.textContent = 'Te he escuchado. Enviando consulta…';
+      setChat('VOZ RECONOCIDA: ' + words, false);
+      try { session.stop(); } catch (_) {}
     };
-    recognition.onerror = (event) => { state.textContent = `No se pudo usar el micrófono: ${event.error}.`; };
-    recognition.onend = () => {
-  recognition = null;
-  if ($('msg').value.trim()) send();
-};
-    recognition.start();
+    session.onerror = (event) => {
+      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+        handsFreeEnabled = false;
+        $('listenBtn').textContent = '🎙️ Activar manos libres';
+        state.textContent = 'Chrome no tiene permiso para usar el micrófono. Revisa los permisos del sitio.';
+      } else if (event.error !== 'aborted' && event.error !== 'no-speech') {
+        state.textContent = 'Error de reconocimiento: ' + event.error + '. Intentaré reconectar.';
+      }
+    };
+    session.onend = () => {
+      if (recognition === session) recognition = null;
+      if (!handsFreeEnabled) return;
+      if ($('msg').value.trim() && !isSending) send();
+      else scheduleHandsFreeRestart(900);
+    };
+    session.start();
   } catch (error) {
+    recognition = null;
     state.textContent = 'No se pudo iniciar el micrófono. Comprueba los permisos de Chrome.';
+    scheduleHandsFreeRestart(1500);
   }
+}
+
+function scheduleHandsFreeRestart(delay = 900) {
+  if (!handsFreeEnabled || isSending || recognition) return;
+  if ('speechSynthesis' in window && window.speechSynthesis.speaking) return;
+  clearTimeout(speechRestartTimer);
+  speechRestartTimer = setTimeout(() => {
+    if (handsFreeEnabled && !isSending && !recognition) startRecognitionSession();
+  }, delay);
 }
 
 function stopListening(updateState = true) {
+  handsFreeEnabled = false;
+  clearTimeout(speechRestartTimer);
+  $('listenBtn').textContent = '🎙️ Activar manos libres';
   if (recognition) {
-    try { recognition.onend = null; recognition.stop(); } catch (_) {}
+    const current = recognition;
     recognition = null;
+    try { current.onend = null; current.stop(); } catch (_) {}
   }
-  if (updateState) $('voiceState').textContent = 'Escucha detenida.';
+  if (updateState) $('voiceState').textContent = 'Manos libres desactivado. El micrófono está detenido.';
 }
-
 function quick(text) {
   $('msg').value = text;
   $('msg').focus();
@@ -393,7 +434,7 @@ async function send() {
     }
 
     rememberTurn(userText, data.reply);
-    speak(data.reply);
+    speak(data.reply, () => scheduleHandsFreeRestart(900));
 
     if (selectedImage) clearSelectedImage();
 
@@ -402,6 +443,7 @@ async function send() {
   } finally {
     isSending = false;
     $('sendBtn').disabled = false;
+    if (handsFreeEnabled && !('speechSynthesis' in window && window.speechSynthesis.speaking)) scheduleHandsFreeRestart(1000);
   }
 }
 
