@@ -332,7 +332,7 @@ function startRecognitionSession() {
       words = words.trim();
       if (!words) return;
       // Solo responde cuando el jugador la llama por su nombre.
-      const wake = words.match(/^(?:(?:oye|hola|eh)\\s+)?n[eé]mesis\\b[\\s,.:;-]*(.*)$/i);
+      const wake = words.match(/^(?:(?:oye|hola|eh)\s+)?n[eé]mesis\b[\s,.:;-]*(.*)$/i);
       if (!wake) {
         state.textContent = 'Sigo escuchando. Empieza tu consulta diciendo «Némesis».';
         return;
