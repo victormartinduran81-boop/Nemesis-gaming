@@ -32,7 +32,7 @@
 </head>
 <body>
 <main>
-  <header class="top"><div class="logo">◈</div><div><div class="brand">NÉMESIS</div><div class="sub">GAMING COMPANION · CORE 0.6</div></div></header>
+  <header class="top"><div class="logo">◈</div><div><div class="brand">NÉMESIS</div><div class="sub">GAMING COMPANION · CORE 0.7</div></div></header>
   <section class="card">
     <div class="eyebrow">SISTEMA INICIADO</div><div class="hero">A tu lado en cada partida.</div>
     <div class="desc">Asistente de videojuegos conectado a Gemini. Puedes conversar por texto o voz y enviar una captura o una imagen de la cámara para analizarla.</div>
@@ -40,11 +40,11 @@
   </section>
   <section class="card">
     <h2>👁️ MODO OBSERVADOR · CÁMARA</h2>
-    <div class="desc">La cámara permanece en este móvil. NÉMESIS solo recibe una fotografía fija cuando envías una consulta mientras la cámara está activa; no transmite vídeo continuo.</div>
+    <div class="desc">La cámara permanece en este móvil. En modo observador automático, NÉMESIS analiza una captura cada 8 segundos mientras la cámara está activa. No se graba ni se almacena vídeo.</div>
     <video id="camera" autoplay playsinline muted></video>
-    <div class="rowbtn"><button class="primary" id="startCameraBtn" onclick="startCamera()">Activar cámara</button><button class="secondary" onclick="stopCamera()">Detener cámara</button></div>
+    <div class="rowbtn"><button class="primary" id="startCameraBtn" onclick="startCamera()">Activar cámara</button><button class="secondary" onclick="stopCamera()">Detener cámara</button></div><div class="rowbtn"><button class="primary" id="observerBtn" onclick="toggleObserver()" disabled>Iniciar observación automática</button><button class="secondary" onclick="observeOnce()" disabled id="observeOnceBtn">Analizar ahora</button></div><div id="observerState" class="desc" style="margin-top:8px">Observación automática detenida. Activa la cámara para habilitarla.</div>
     <div id="cameraState" class="desc" style="margin-top:9px">Cámara apagada. Pulsa Activar cámara y concede permiso cuando Android lo pregunte.</div>
-    <div class="notice">Privacidad: no se envía ninguna imagen hasta que pulses Enviar. Al detener la cámara se libera el acceso.</div>
+    <div class="notice">Privacidad: solo se envían capturas JPEG cada 8 segundos mientras la observación esté activada. No se guarda vídeo. Detener la observación o la cámara interrumpe los envíos.</div>
   </section>
   <section class="card">
     <h2>🎙️ VOZ · HABLA CON NÉMESIS</h2>
@@ -75,7 +75,7 @@
     <h2>MÓDULOS EN DESARROLLO</h2>
     <div class="tools"><div class="tool">👁️ Visión<span>Análisis de capturas y fotos</span></div><div class="tool">🧠 Estrategia<span>IA para videojuegos</span></div><div class="tool">🎙️ Voz<span>Conversación por voz</span></div><div class="tool">🎮 Asistencia<span>Consejos para PS5</span></div></div>
   </section>
-  <div class="foot">NÉMESIS CORE 0.6 · La cámara envía imágenes fijas solo al pulsar Enviar. No analiza vídeo en directo ni controla la PS5.</div>
+  <div class="foot">NÉMESIS CORE 0.7 · Observación mediante capturas periódicas autorizadas. No graba vídeo continuo ni controla la PS5.</div>
 </main>
 <script>
 'use strict';
@@ -85,6 +85,9 @@ let selectedImage = null;
 let isSending = false;
 let handsFreeEnabled = false;
 let speechRestartTimer = null;
+let observerTimer = null;
+let observerEnabled = false;
+const OBSERVER_INTERVAL_MS = 8000;
 
 const $ = (id) => document.getElementById(id);
 
@@ -210,13 +213,18 @@ async function startCamera() {
     video.srcObject = cameraStream;
     video.style.display = 'block';
     await video.play().catch(() => {});
-    state.textContent = 'Cámara activa. Se enviará una fotografía fija únicamente cuando pulses Enviar.';
+    state.textContent = 'Cámara activa. Puedes iniciar la observación automática.';
+    $('observerBtn').disabled = false;
+    $('observeOnceBtn').disabled = false;
   } catch (error) {
     state.textContent = `No se pudo activar la cámara: ${error.message}`;
   }
 }
 
 function stopCamera(updateState = true) {
+  stopObserver(false);
+  $('observerBtn').disabled = true;
+  $('observeOnceBtn').disabled = true;
   if (cameraStream) {
     cameraStream.getTracks().forEach(track => track.stop());
     cameraStream = null;
@@ -224,8 +232,49 @@ function stopCamera(updateState = true) {
   const video = $('camera');
   if (video) { video.srcObject = null; video.style.display = 'none'; }
   if (updateState && $('cameraState')) $('cameraState').textContent = 'Cámara apagada.';
+  if ($('observerState')) $('observerState').textContent = 'Observación detenida. Activa la cámara para continuar.';
 }
 
+function toggleObserver() {
+  if (observerEnabled) { stopObserver(true); return; }
+  if (!cameraStream) { $('observerState').textContent = 'Primero activa la cámara.'; return; }
+  observerEnabled = true;
+  $('observerBtn').textContent = 'Detener observación automática';
+  $('observerState').textContent = 'Observación activa: analizaré una captura cada 8 segundos y solo hablaré si detecto algo útil.';
+  observeOnce();
+  observerTimer = setInterval(observeOnce, OBSERVER_INTERVAL_MS);
+}
+function stopObserver(updateState = true) {
+  observerEnabled = false;
+  if (observerTimer) clearInterval(observerTimer);
+  observerTimer = null;
+  if ($('observerBtn')) $('observerBtn').textContent = 'Iniciar observación automática';
+  if (updateState && $('observerState')) $('observerState').textContent = 'Observación automática detenida.';
+}
+async function observeOnce() {
+  if (!cameraStream || isSending) return;
+  const image = captureCameraImage();
+  if (!image) { $('observerState').textContent = 'Esperando a que la cámara tenga una imagen disponible…'; return; }
+  isSending = true;
+  $('observerState').textContent = 'Analizando captura…';
+  try {
+    const history = chatHistory.slice(-MAX_HISTORY_MESSAGES).map(item => ({ role: item.role, text: item.text }));
+    const response = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: 'OBSERVACIÓN AUTOMÁTICA. Compara esta captura con el contexto reciente de la partida. Identifica cambios visibles, amenazas, recursos u oportunidades. No repitas la descripción general. Si no hay nada nuevo que requiera mi atención inmediata, responde exactamente [[SILENT]]. Si hay algo útil, dame una indicación breve, concreta y accionable. No inventes datos que no se vean.', image, history, observation: true }) });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || 'Error del servidor (' + response.status + ')');
+    const reply = typeof data.reply === 'string' ? data.reply.trim() : '';
+    if (!reply) throw new Error('Respuesta vacía de Gemini.');
+    if (reply !== '[[SILENT]]') {
+      rememberTurn('[Observación automática de la partida]', reply);
+      speak(reply, () => scheduleHandsFreeRestart(900));
+      $('observerState').textContent = 'He detectado algo útil y te lo he comunicado. Sigo observando.';
+    } else { $('observerState').textContent = 'Todo tranquilo. Sigo observando cada 8 segundos.'; }
+  } catch (error) { $('observerState').textContent = 'No se pudo analizar esta captura: ' + error.message; }
+  finally {
+    isSending = false;
+    if (handsFreeEnabled && !('speechSynthesis' in window && window.speechSynthesis.speaking)) scheduleHandsFreeRestart(1000);
+  }
+}
 function captureCameraImage() {
   const video = $('camera');
   if (!cameraStream || !video || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return null;
