@@ -1,6 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/wrangler",
-  "name": "nemesis-observador-core07",
+  "name": "nemesis-observador-core7",
   "main": "worker-observador.js",
   "compatibility_date": "2026-12-10",
   "assets": {
