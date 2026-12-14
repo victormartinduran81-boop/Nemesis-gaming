@@ -84,6 +84,7 @@ let recognition = null;
 let selectedImage = null;
 let isSending = false;
 let handsFreeEnabled = false;
+let voiceTurnPending = false;
 let speechRestartTimer = null;
 let observerTimer = null;
 let observerEnabled = false;
@@ -380,13 +381,14 @@ function startRecognitionSession() {
       }
       words = words.trim();
       if (!words) return;
-      // En modo manos libres continuo no hace falta palabra de activación.
-      if (session.phraseQueued) return;
-      session.phraseQueued = true;
+      // Mantener la sesión abierta entre turnos. Ignorar el audio mientras NÉMESIS habla
+      // o procesa una respuesta para evitar ecos y envíos duplicados.
+      if (voiceTurnPending || isSending || ('speechSynthesis' in window && window.speechSynthesis.speaking)) return;
+      voiceTurnPending = true;
       $('msg').value = words;
       state.textContent = 'Te he escuchado. Enviando consulta…';
       setChat('VOZ RECONOCIDA: ' + words, false);
-      try { session.stop(); } catch (_) {}
+      send();
     };
     session.onerror = (event) => {
       if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
@@ -400,8 +402,9 @@ function startRecognitionSession() {
     session.onend = () => {
       if (recognition === session) recognition = null;
       if (!handsFreeEnabled) return;
-      if ($('msg').value.trim() && !isSending) send();
-      else scheduleHandsFreeRestart(900);
+      // Chrome/Android puede cerrar la sesión por sus propios límites.
+      // Solo en ese caso se vuelve a abrir; no se fuerza un reinicio por cada frase.
+      scheduleHandsFreeRestart(500);
     };
     session.start();
   } catch (error) {
@@ -486,11 +489,15 @@ async function send() {
     }
 
     rememberTurn(userText, data.reply);
-    speak(data.reply, () => scheduleHandsFreeRestart(900));
+    speak(data.reply, () => {
+      voiceTurnPending = false;
+      scheduleHandsFreeRestart(500);
+    });
 
     if (selectedImage) clearSelectedImage();
 
   } catch (error) {
+    voiceTurnPending = false;
     setChat(`NÉMESIS: No he podido completar la consulta. ${error.message}`);
   } finally {
     isSending = false;
