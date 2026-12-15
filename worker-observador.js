@@ -1,4 +1,4 @@
-const MODEL = "gemini-3.5-flash";
+const MODEL = "gemini-3.5-flash-lite";
 const MAX_MESSAGE_LENGTH = 8000;
 const MAX_IMAGE_BASE64_LENGTH = 6000000;
 
