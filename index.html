@@ -447,7 +447,8 @@ async function send() {
   const input = $('msg');
   const message = input.value.trim();
   const userText = message || 'Analiza esta imagen de mi videojuego. Describe lo que ves y dame recomendaciones útiles.';
-  let image = selectedImage || captureCameraImage();
+  // Las consultas de voz no necesitan una captura de cámara: evitamos subir imagen si solo estás hablando.
+  let image = selectedImage || (voiceTurnPending ? null : captureCameraImage());
 
   if (!message && !image) {
     $('voiceState').textContent = 'Escribe una consulta, selecciona una captura o activa la cámara.';
@@ -462,7 +463,7 @@ async function send() {
 
   try {
     const history = chatHistory
-      .slice(-MAX_HISTORY_MESSAGES)
+      .slice(voiceTurnPending ? -8 : -MAX_HISTORY_MESSAGES)
       .map(item => ({
         role: item.role,
         text: item.text
@@ -474,7 +475,8 @@ async function send() {
       body: JSON.stringify({
         message: userText,
         image,
-        history
+        history,
+        voiceMode: voiceTurnPending
       })
     });
 
