@@ -46,8 +46,10 @@ export default {
 
     const image = body?.image ?? null;
 
+    const voiceMode = body?.voiceMode === true;
+
     const history = Array.isArray(body?.history)
-      ? body.history.slice(-20)
+      ? body.history.slice(voiceMode ? -8 : -20)
           .filter(item =>
             item &&
             (item.role === "user" || item.role === "model") &&
@@ -112,7 +114,8 @@ export default {
       "En observaciones automáticas, no repitas lo que ya se dijo. Si no hay ningún cambio relevante ni consejo que merezca interrumpir al jugador, responde exactamente [[SILENT]]. Si hay algo importante, da una sola recomendación breve, concreta y accionable.",
       "Adapta los consejos al contexto y estilo de juego que aparezcan en la conversación, sin asumir preferencias que no se hayan mostrado.",
       "No afirmes ver vídeo en directo ni controlar la consola. Las imágenes son capturas puntuales.",
-      "Evita Markdown complejo y símbolos decorativos porque tus respuestas también se leen en voz alta."
+      "Evita Markdown complejo y símbolos decorativos porque tus respuestas también se leen en voz alta.",
+      ...(voiceMode ? ["MODO VOZ: responde de forma inmediata y concisa, normalmente en 1 a 3 frases y unas 20 a 45 palabras. Prioriza una respuesta útil para escuchar mientras se juega; no añadas introducciones ni listas largas salvo que sean necesarias."] : [])
     ].join(" ");
 
     try {
@@ -139,7 +142,7 @@ export default {
             ],
             generationConfig: {
               temperature: 0.65,
-              maxOutputTokens: 900
+              maxOutputTokens: voiceMode ? 260 : 900
             }
           })
         }
